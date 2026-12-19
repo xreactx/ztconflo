@@ -315,7 +315,7 @@ def test_gsi_dry_run_plans_every_step_and_writes_nothing(tmp_path):
     log = "\n".join(said)
     steps = [line for line in said if line.startswith("==> ")]
     assert [x.split()[1] for x in steps] == ["1.", "2.", "2b.", "3.", "4.", "5.", "6.", "7.", "8."]
-    assert any(c.startswith("sudo tar") or c.startswith("tar") for c in flat if str(src.name) in c)
+    assert any(c.startswith(("sudo tar", "tar", "sudo bsdtar", "bsdtar")) for c in flat if str(src.name) in c)
     assert any("pmbootstrap" in c and "linux-postmarketos-qcom-sdm845" in c for c in flat)
     assert not any("pacstrap" in c for c in flat)                  # the GSI replaces the per-phone root
     assert any("ztos-ial check --root /" in c for c in flat)
