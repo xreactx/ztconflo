@@ -348,13 +348,20 @@ def build_gsi(res: Resolution, settings: Settings, registry: Registry, run: Runn
     else:
         run.log(f"    no ringtones at {sounds}/phone: the phone will have only keyboard sounds")
     extra_pkgs = rootfs.packages_txt(entry.folder)
-    if extra_pkgs:
-        # what the GSI does not carry and the phone needs (the J5: BlueZ);
-        # no download sandbox, which wants Landlock from the kernel running pacman
-        run.run(["arch-chroot", root, "pacman", "-S", "--needed", "--noconfirm", "--disable-sandbox",
-                 *extra_pkgs], root=True)
-    rootfs.configure(run, root, entry, Path.home() / ".ssh/id_ed25519.pub")
-    ial_check(run, root)
+    # the root as a mount point while things run in it, as ztOS's installer
+    # does: pacman's disk space check needs one ("could not determine cachedir
+    # mount point"), and arch-chroot warns without it
+    run.run(["mount", "--bind", root, root], root=True)
+    try:
+        if extra_pkgs:
+            # what the GSI does not carry and the phone needs (the J5: BlueZ);
+            # no download sandbox, which wants Landlock from the kernel running pacman
+            run.run(["arch-chroot", root, "pacman", "-S", "--needed", "--noconfirm", "--disable-sandbox",
+                     *extra_pkgs], root=True)
+        rootfs.configure(run, root, entry, Path.home() / ".ssh/id_ed25519.pub")
+        ial_check(run, root)
+    finally:
+        run.run(["umount", root], root=True, check=False)
 
     _images(run, entry, art, root, out, settings, start, digest, {
         "gsi": g.record(), "contract": result.to_dict(), "manifest": m, "device_layer": layer,
