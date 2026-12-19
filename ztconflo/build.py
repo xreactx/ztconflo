@@ -100,6 +100,11 @@ def _apk(work: Path, pkg: str) -> Path:
     return apks[-1]
 
 
+def _module_dirs(tree: Path) -> list[Path]:
+    """lib/modules, or usr/lib/modules where postmarketOS now puts them (merged /usr)."""
+    return [d for d in (tree / "lib/modules", tree / "usr/lib/modules") if d.is_dir()]
+
+
 def _find_kernel(tree: Path, entry: Entry, names: tuple = ("vmlinuz*",)) -> dict:
     kernels = sorted(k for n in names for k in (tree / "boot").glob(n))
     if not kernels:
@@ -114,7 +119,7 @@ def _find_kernel(tree: Path, entry: Entry, names: tuple = ("vmlinuz*",)) -> dict
                 break
         if dtb is None:
             raise Exit(Exit.BUILD_FAILED, f"dtb {name[0]}.dtb not found in the kernel package")
-    modules = sorted((tree / "lib/modules").glob("*")) if (tree / "lib/modules").is_dir() else []
+    modules = sorted(m for d in _module_dirs(tree) for m in d.glob("*"))
     return {"kernel": kernels[0], "initramfs": tree / "boot/initramfs", "dtb": dtb,
             "version": modules[0].name if modules else entry["kernel"].get("version", "")}
 
@@ -124,7 +129,7 @@ def verify(run: Runner, entry: Entry, art: dict, tree: Path, registry: Registry,
     run.step(step)
     if run.dry_run:
         return entry["kernel"].get("artifacts_sha256", "")
-    parts = [art["kernel"], tree / "lib/modules"] + ([art["dtb"]] if art["dtb"] else [])
+    parts = [art["kernel"], *_module_dirs(tree)] + ([art["dtb"]] if art["dtb"] else [])
     digest = images.hash_tree(parts)
     want = entry["kernel"].get("artifacts_sha256", "")
     if want and want != digest:
