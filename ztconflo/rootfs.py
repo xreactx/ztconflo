@@ -102,7 +102,7 @@ def kernel_side(run: Runner, root: Path, kernel_tree: Path) -> None:
         for src in (kernel_tree / sub, kernel_tree / "usr" / sub):
             if run.dry_run or src.is_dir():
                 run.run(["mkdir", "-p", root / "usr" / sub], root=True)
-                run.run(["cp", "-a", f"{src}/.", root / "usr" / sub], root=True)
+                run.run(["cp", "-a", "--no-preserve=ownership", f"{src}/.", root / "usr" / sub], root=True)
 
 
 def chroot(run: Runner, root: Path, script: str) -> None:

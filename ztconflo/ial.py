@@ -126,7 +126,7 @@ def install_generated(run: Runner, root: Path, entry, m: dict, work: Path, pmapo
             for r in rules:
                 (stage / "ztos/udev" / r.name).write_bytes(r.read_bytes())
     run.run(["mkdir", "-p", root / "vendor"], root=True)
-    run.run(["cp", "-a", f"{stage}/.", root / "vendor"], root=True)
+    run.run(["cp", "-a", "--no-preserve=ownership", f"{stage}/.", root / "vendor"], root=True)
     if overlay is not None and (run.dry_run or overlay.is_dir()):
         run.run(["mkdir", "-p", root / "vendor/ztos/overlay"], root=True)
         run.run(["cp", "-a", "--no-preserve=ownership", f"{overlay}/.", root / "vendor/ztos/overlay"], root=True)
