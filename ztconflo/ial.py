@@ -159,7 +159,7 @@ def install_native(run: Runner, root: Path, entry, repo: str, tarball: Path | No
         tarball = Path(tarball).expanduser()
         if not run.dry_run and not tarball.is_file():
             raise Exit(Exit.BUILD_FAILED, f"--device-layer {tarball}: no such file")
-        run.run(["tar", "--numeric-owner", "-xpf", tarball, "-C", root], root=True)
+        run.run(["bsdtar", "--numeric-owner", "-xpf", tarball, "-C", root], root=True)
         return f"device-layer tarball {tarball}"
     raise Exit(Exit.BUILD_FAILED, f"{entry.codename} is a native phone: its device layer comes from the ztOS pacman "
                                   f"repository (--ztos-repo) or a local tarball (--device-layer), and neither "

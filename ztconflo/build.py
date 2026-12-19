@@ -294,7 +294,9 @@ def build_gsi(res: Resolution, settings: Settings, registry: Registry, run: Runn
             + (" (verified)" if g.verified else ""))
     run.run(["rm", "-rf", root], root=True)
     run.run(["mkdir", "-p", root], root=True)
-    run.run(["tar", "--numeric-owner", "-xpf", g.path, "-C", root], root=True)
+    # bsdtar, not GNU tar: the GSI is written by bsdtar, and GNU tar drops its
+    # LIBARCHIVE.xattr.security.capability records (file capabilities)
+    run.run(["bsdtar", "--numeric-owner", "-xpf", g.path, "-C", root], root=True)
 
     if entry.origin == "pmos":
         art = fetch_kernel(run, entry, settings, tree, step="2. kernel side")
