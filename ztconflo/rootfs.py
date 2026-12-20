@@ -97,10 +97,11 @@ def pacstrap(run: Runner, root: Path, conf: Path, extra: list[str], jobs: int) -
 
 def kernel_side(run: Runner, root: Path, kernel_tree: Path) -> None:
     """/lib/modules and /lib/firmware from the unpacked postmarketOS packages,
-    which put them under /lib or, lately, /usr/lib."""
-    for sub in ("lib/modules", "lib/firmware"):
+    which put them under /lib or, lately, /usr/lib; and the Qualcomm sensor
+    processor's settings and calibration in /usr/share/qcom, where there are any."""
+    for sub in ("lib/modules", "lib/firmware", "share/qcom"):
         for src in (kernel_tree / sub, kernel_tree / "usr" / sub):
-            if run.dry_run or src.is_dir():
+            if src.is_dir() or (run.dry_run and sub != "share/qcom"):
                 run.run(["mkdir", "-p", root / "usr" / sub], root=True)
                 run.run(["cp", "-a", "--no-preserve=ownership", f"{src}/.", root / "usr" / sub], root=True)
 
