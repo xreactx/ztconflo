@@ -152,6 +152,9 @@ def configure(run: Runner, root: Path, entry: dict, ssh_key: Path | None) -> Non
 echo ztos-{codename} > /etc/hostname
 pacman-key --init >/dev/null 2>&1 && pacman-key --populate archlinuxarm >/dev/null 2>&1 || true
 id {DEFAULT_USER} >/dev/null 2>&1 || useradd -m -G wheel,video,input,audio -s /bin/bash {DEFAULT_USER}
+# Arch Linux ARM already has {DEFAULT_USER} (in wheel only): without these the shell
+# cannot reach the vibration motor (input) or a torch LED (video)
+usermod -aG wheel,video,input,audio {DEFAULT_USER}
 echo '{DEFAULT_USER}:{DEFAULT_USER}' | chpasswd
 # ztOS (BETA-1 on) learns its user from /etc/ztos/user.conf; ztos-user-dropins
 # then writes what cannot read it (greetd, sudoers, the user manager's limits)

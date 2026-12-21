@@ -13,7 +13,9 @@ MANIFEST = "vendor/ztos/manifest.toml"
 
 # ztOSIAL version 1 as the GSI's generic backends serve it: (interface,
 # required, the generic backend's parameters). "auto" lets the backend find
-# the first device of its class.
+# the first device of its class: it is left out of the manifest, because the
+# backends take any value they are given as a name (device = "auto" looked
+# for an input device called "auto", node = "auto" for a backlight "auto").
 INTERFACES = [
     ("Device1", True, {}),
     ("Power1", True, {}),
@@ -38,7 +40,8 @@ def manifest(entry: dict, contract, gsi=None) -> tuple[dict, list[str]]:
     versions = gsi.interfaces if gsi else {}
     ial = {}
     for name, _, params in INTERFACES:
-        ial[name] = {"backend": "generic", "version": int(versions.get(name, 1)), **params}
+        ial[name] = {"backend": "generic", "version": int(versions.get(name, 1)),
+                     **{k: v for k, v in params.items() if v != "auto"}}
     if zt.get("vibrator", "auto") != "auto":
         ial["Haptics1"]["device"] = zt["vibrator"]
     for name, override in entry.get("ial", {}).items():
