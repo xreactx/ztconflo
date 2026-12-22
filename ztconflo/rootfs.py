@@ -28,7 +28,6 @@ GENERIC_OVERLAY = [
     "etc/sudoers.d/10-wheel",
     "etc/sudoers.d/99-ztos-alarm",
     "etc/systemd/network/10-zboot-usb.network",
-    "etc/systemd/network/20-wlan.network",
     "etc/systemd/system/zboot-usb-gadget.service",
     "etc/tmpfiles.d/99-ztos-compat.conf",
     "usr/local/sbin/zboot-session",
@@ -168,6 +167,10 @@ printf '{config}' > /etc/ztmetro/config
 # a leftover ZTMETRO_SCALE would pin it
 [ -f /etc/ztos/session.env ] && sed -i '/ZTMETRO_SCALE/d' /etc/ztos/session.env
 systemctl enable greetd NetworkManager sshd systemd-networkd >/dev/null
+# NetworkManager owns Wi-Fi and the modem, so it says when the network is
+# online; networkd has only usb0 (the build host's link) and would wait out
+# its whole timeout holding network-online.target and everything after it
+systemctl disable systemd-networkd-wait-online.service >/dev/null 2>&1 || true
 # modules the device overlay brought (extra/, updates/) load by their aliases
 for k in /usr/lib/modules/*/; do depmod -a "$(basename "$k")"; done
 systemctl enable ModemManager >/dev/null 2>&1 || echo "note: no unit ModemManager in this root"
