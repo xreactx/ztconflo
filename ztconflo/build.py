@@ -2,6 +2,7 @@
 """The pipeline: a resolved entry in, out/<codename>/ with boot.img, rootfs.img,
 build.json and flash.sh out."""
 import json
+import re
 import shutil
 import time
 from pathlib import Path
@@ -89,11 +90,16 @@ def fetch_kernel(run: Runner, entry: Entry, settings: Settings, tree: Path, step
     return {**_find_kernel(tree, entry), "lk2nd": lk2nd_img}
 
 
+def _apk_order(path: Path) -> list:
+    """A package file's version as numbers, so -r9 comes before -r22 (as text it came after)."""
+    return [int(n) if n.isdigit() else n for n in re.split(r"(\d+)", path.name)]
+
+
 def _apk(work: Path, pkg: str) -> Path:
     # built locally, or else fetched from the binary repo (pmbootstrap builds only what that lacks)
-    apks = (sorted((work / "packages").glob(f"*/aarch64/{pkg}-[0-9]*.apk"))
-            or sorted((work / "cache_apk_aarch64").glob(f"{pkg}-[0-9]*.apk"))
-            or sorted(work.glob(f"chroot_rootfs_*/var/cache/apk/{pkg}-[0-9]*.apk")))
+    apks = (sorted((work / "packages").glob(f"*/aarch64/{pkg}-[0-9]*.apk"), key=_apk_order)
+            or sorted((work / "cache_apk_aarch64").glob(f"{pkg}-[0-9]*.apk"), key=_apk_order)
+            or sorted(work.glob(f"chroot_rootfs_*/var/cache/apk/{pkg}-[0-9]*.apk"), key=_apk_order))
     if not apks:
         raise Exit(Exit.BUILD_FAILED, f"pmbootstrap left no {pkg}-*.apk in {work / 'packages'} "
                                       f"or {work / 'cache_apk_aarch64'}")
