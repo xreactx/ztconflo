@@ -364,6 +364,9 @@ def build_gsi(res: Resolution, settings: Settings, registry: Registry, run: Runn
             # no download sandbox, which wants Landlock from the kernel running pacman
             run.run(["arch-chroot", root, "pacman", "-S", "--needed", "--noconfirm", "--disable-sandbox",
                      *extra_pkgs], root=True)
+        # the overlay's libraries in /usr/local (the 6T's libcamera) are
+        # found through /etc/ld.so.conf.d, once the cache knows them
+        run.run(["arch-chroot", root, "ldconfig"], root=True)
         rootfs.configure(run, root, entry, Path.home() / ".ssh/id_ed25519.pub")
         ial_check(run, root)
     finally:
